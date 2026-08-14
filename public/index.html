@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>YutaClicker</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="game-container">
+        <header>
+            <div class="stats glass">
+                <div class="stat-box">
+                    <span class="label">NÍVEL</span>
+                    <span id="level-display" class="value">1</span>
+                </div>
+                <div class="stat-box main-score">
+                    <span id="score-display" class="value">0</span>
+                    <span class="label">COOKIES</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">C/S</span>
+                    <span id="cps-display" class="value">0</span>
+                </div>
+            </div>
+            <div class="progress-bar-container">
+                <div id="level-progress"></div>
+            </div>
+        </header>
+
+        <main id="tab-home">
+            <div class="cookie-container">
+                <img src="assets/cookie1.png" id="main-cookie" alt="Cookie" draggable="false">
+            </div>
+            <div id="click-particles"></div>
+        </main>
+
+        <section class="upgrades glass" id="tab-upgrades">
+            <div class="rebirth-section" id="rebirth-section">
+                <button id="rebirth-btn" onclick="doRebirth()">🔥 Rebirth (<span id="rebirth-cost">5B</span>)</button>
+                <div class="rebirth-info">Rebirths: <span id="rebirth-count">0</span> (Mult: <span id="rebirth-mult">1x</span>)</div>
+            </div>
+            <h3>🛒 Melhorias</h3>
+            <div class="upgrade-list" id="upgrade-list">
+                <!-- Upgrades will be generated here -->
+            </div>
+        </section>
+
+        <!-- ARENA TAB -->
+        <div id="tab-arena" style="display: none; padding: 1rem; overflow-y: auto; flex: 1;">
+            <h2 style="text-align:center; color: var(--accent); margin-bottom: 1rem;">⚔️ Arena PvP</h2>
+            <p style="text-align:center; margin-bottom: 1rem; color: #aaa;">Desafie os jogadores do servidor! Você jogará contra a IA que usa o CPS real do adversário.</p>
+            <div id="arena-players" style="display: flex; flex-direction: column; gap: 10px;">
+                <!-- Player list will load here -->
+            </div>
+        </div>
+
+        <!-- BATTLE SCREEN -->
+        <div id="battle-screen" class="glass" style="display: none; flex: 1; flex-direction: column; padding: 1rem; position: absolute; top:0; left:0; width:100%; height:100%; z-index: 100; background: var(--bg-color);">
+            <h2 style="text-align:center; color: #ff4500;">⚔️ BATALHA ⚔️</h2>
+            <div style="display:flex; justify-content:space-between; margin-top: 1rem; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px;">
+                <div style="text-align:left;">
+                    <h3 style="color:#0f0;">Você</h3>
+                    <p>❤️ HP: <span id="bat-my-hp">100</span></p>
+                    <p>🍪 Cookies: <span id="bat-my-cookies">0</span> <span style="font-size:0.8rem;color:#aaa;">(+<span id="bat-my-cps">0</span>/t)</span></p>
+                    <p style="font-size:0.8rem;">Exército: <span id="bat-my-troops">0G | 0A | 0M</span></p>
+                </div>
+                <div style="text-align:right;">
+                    <h3 style="color:#f00;" id="bat-enemy-name">Inimigo</h3>
+                    <p>❤️ HP: <span id="bat-enemy-hp">100</span></p>
+                    <p>🍪 Cookies: <span id="bat-enemy-cookies">0</span> <span style="font-size:0.8rem;color:#aaa;">(+<span id="bat-enemy-cps">0</span>/t)</span></p>
+                    <p style="font-size:0.8rem;">Exército: <span id="bat-enemy-troops">0G | 0A | 0M</span></p>
+                </div>
+            </div>
+            
+            <div id="battle-logs" style="flex:1; margin: 10px 0; background: rgba(0,0,0,0.3); border-radius: 8px; padding: 10px; overflow-y: auto; font-family: monospace; font-size: 0.9rem;">
+                Batalha iniciada! Seu turno.
+            </div>
+
+            <div id="battle-actions" style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <button class="bat-btn" onclick="buyTroop('guerreiro')">🛒 Guerreiro (50🍪)<br><small>Atq: 10</small></button>
+                <button class="bat-btn" onclick="buyTroop('arqueiro')">🛒 Arqueiro (80🍪)<br><small>Atq: 25</small></button>
+                <button class="bat-btn" onclick="buyTroop('mago')">🛒 Mago (200🍪)<br><small>Atq: 60</small></button>
+                <button class="bat-btn" onclick="battleHeal()">💖 Curar (20🍪)<br><small>+10 HP</small></button>
+                <button class="bat-btn" onclick="battleAttack()" style="grid-column: span 2; background: #ff4500;">🗡 Atacar & Passar Turno</button>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <button onclick="switchTab('home')" id="nav-home" class="active">🍪 Jogo</button>
+            <button onclick="switchTab('arena')" id="nav-arena">⚔️ Arena</button>
+        </nav>
+    </div>
+
+    <!-- CHALLENGE MODAL -->
+    <div id="challenge-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:999; justify-content:center; align-items:center;">
+        <div class="glass" style="padding:20px; border-radius:12px; text-align:center; max-width:80%;">
+            <h3 style="color:var(--accent); margin-bottom:10px;">⚔️ Desafio Recebido!</h3>
+            <p><span id="chal-name" style="font-weight:bold; color:white;">Alguém</span> quer duelar com você!</p>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button onclick="respondChallenge(true)" style="flex:1; background:#0f0; color:#000; border:none; padding:10px; border-radius:8px; font-weight:bold;">Aceitar</button>
+                <button onclick="respondChallenge(false)" style="flex:1; background:#f00; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:bold;">Recusar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WAITING MODAL (For Challenger) -->
+    <div id="waiting-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:999; justify-content:center; align-items:center;">
+        <div class="glass" style="padding:20px; border-radius:12px; text-align:center; max-width:80%;">
+            <h3 style="color:var(--accent); margin-bottom:10px;">⏳ Aguardando...</h3>
+            <p>Esperando <span id="wait-name" style="font-weight:bold; color:white;">Oponente</span> aceitar o duelo.</p>
+            <div id="wait-reject-msg" style="display:none; margin-top:15px; color:#f00; font-weight:bold;">Ele correu da batalha! (Recusou)</div>
+            <button id="wait-close-btn" style="display:none; margin-top:15px; width:100%; background:#555; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:bold;" onclick="document.getElementById('waiting-modal').style.display='none'">Fechar</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
